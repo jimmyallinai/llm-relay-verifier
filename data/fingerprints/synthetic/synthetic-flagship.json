@@ -1,0 +1,80 @@
+{
+  "schema_version": "3.0",
+  "name": "synthetic-flagship",
+  "vendor": "OpenAI",
+  "model_id": "flagship-v1",
+  "source_type": "synthetic",
+  "enrolled_at": "2026-12-14T18:18:42+00:00",
+  "tokenizer_vector": [
+    18,
+    40,
+    33,
+    28,
+    37,
+    36
+  ],
+  "tokenizer_delta_vector": [
+    15,
+    37,
+    30,
+    25,
+    34,
+    33
+  ],
+  "seq_bin_counts": {
+    "b0": 8,
+    "b1": 21,
+    "b2": 9,
+    "b3": 23,
+    "b4": 14,
+    "b5": 19,
+    "b6": 17,
+    "b7": 13,
+    "b8": 12,
+    "b9": 14
+  },
+  "seq_moments": {
+    "count": 150,
+    "valid": true,
+    "mean": 176.76,
+    "std": 97.95,
+    "dup_rate": 0.3133,
+    "lag1_corr": 0.012,
+    "chi2_bins": 14.67,
+    "small_bias": 0.1467,
+    "lang_idx": 2
+  },
+  "token_dist_counts": {
+    "color:orange": 2,
+    "color:purple": 1,
+    "animal:fox": 1,
+    "animal:owl": 2
+  },
+  "token_dist_per_prompt": {
+    "color": {
+      "counts": {
+        "orange": 2,
+        "purple": 1
+      },
+      "empirical_probs": {
+        "orange": 0.6667,
+        "purple": 0.3333
+      },
+      "logprobs_dist": null,
+      "entropy_bits": 0.9183
+    },
+    "animal": {
+      "counts": {
+        "fox": 1,
+        "owl": 2
+      },
+      "empirical_probs": {
+        "owl": 0.6667,
+        "fox": 0.3333
+      },
+      "logprobs_dist": null,
+      "entropy_bits": 0.9183
+    }
+  },
+  "kbf_recall_rate": 1.0
+}

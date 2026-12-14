@@ -1,0 +1,80 @@
+{
+  "schema_version": "3.0",
+  "name": "synthetic-mini",
+  "vendor": "OpenAI",
+  "model_id": "mini-v1",
+  "source_type": "synthetic",
+  "enrolled_at": "2026-12-14T18:18:42+00:00",
+  "tokenizer_vector": [
+    21,
+    43,
+    36,
+    31,
+    40,
+    39
+  ],
+  "tokenizer_delta_vector": [
+    15,
+    37,
+    30,
+    25,
+    34,
+    33
+  ],
+  "seq_bin_counts": {
+    "b0": 20,
+    "b1": 11,
+    "b2": 30,
+    "b3": 10,
+    "b4": 9,
+    "b5": 7,
+    "b6": 12,
+    "b7": 21,
+    "b8": 11,
+    "b9": 19
+  },
+  "seq_moments": {
+    "count": 150,
+    "valid": true,
+    "mean": 171.59,
+    "std": 109.08,
+    "dup_rate": 0.3067,
+    "lag1_corr": 0.098,
+    "chi2_bins": 31.2,
+    "small_bias": 0.1733,
+    "lang_idx": 2
+  },
+  "token_dist_counts": {
+    "color:blue": 2,
+    "color:orange": 1,
+    "animal:elephant": 2,
+    "animal:fox": 1
+  },
+  "token_dist_per_prompt": {
+    "color": {
+      "counts": {
+        "blue": 2,
+        "orange": 1
+      },
+      "empirical_probs": {
+        "blue": 0.6667,
+        "orange": 0.3333
+      },
+      "logprobs_dist": null,
+      "entropy_bits": 0.9183
+    },
+    "animal": {
+      "counts": {
+        "elephant": 2,
+        "fox": 1
+      },
+      "empirical_probs": {
+        "elephant": 0.6667,
+        "fox": 0.3333
+      },
+      "logprobs_dist": null,
+      "entropy_bits": 0.9183
+    }
+  },
+  "kbf_recall_rate": 1.0
+}

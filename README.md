@@ -1,57 +1,106 @@
-# 中转站指纹探针 v2（llm-relay-verifier）
+# llm-relay-verifier (v3.0)
 
-> **LLM relay / API reseller fingerprint & billing verifier** — check whether a relay actually serves the model it sells: multi-dimensional model fingerprinting, randomized anti-memorization quizzes, and token-billing reconciliation, for OpenAI- and Anthropic-compatible endpoints.
+**10-dimension cross-validated LLM relay verifier: detect silent model substitution, billing inflation, fake SSE streaming, and 5–15% probabilistic mixed routing with statistical bounds (`alpha <= 0.01`, 95% bootstrap CI).**
 
-给"换一家老实中转"用的验货工具：候选中转先跑探针，结论 OK 再充钱。
+- **Zero runtime dependencies** (Python 3.10+ stdlib only; optional `tiktoken` extra for tighter token bounds).
+- **10-dimension cross-validation** instead of single-method heuristics: billing reconciliation, identity/refusal style, 16-probe differential tokenizer vector, parameter passthrough (`temp=0`, `max_tokens`, `stop`), SSE fake-stream telemetry, 15-category parameterized anti-memorization quiz, 150-integer random-sequence fingerprint, **single-token output distribution fingerprint**, **knowledge boundary recall + mixed-routing detector**, and cross-tier / reference-library comparison.
+- **Statistical rigor**: Jensen-Shannon Divergence + two-sample permutation $p$-values, RBF-MMD two-sample test, anytime-valid sequential e-value test ($\alpha \le 0.01$ via Ville's inequality), Holm-Bonferroni FWER adjustment, Wilson 95% intervals, and non-parametric 95% bootstrap score CIs.
+- **CI-ready `--strict` gate**: exits `2` whenever a relay's overall verdict is `SUSPICIOUS` or `FAIL`.
+- **Local Web Console**: `relay-verify web` launches a zero-dependency dashboard at `http://127.0.0.1:8765` (keys live in memory only, never persisted).
 
-快速开始：
+---
 
-```bash
-export TRANSIT_KEY="候选中转的 key"   # key 只走环境变量，绝不写盘
-python3 probe.py --base-url https://候选中转域名 --model 高档模型名 --model 低档模型名
-python3 probe.py --dry-run          # 先不发请求，mock 跑一遍看报告长什么样
-```
-v1 只有身份自报+单道谜题+30 个哈，太容易被中转商针对性绕过；v2 改为**多维指纹 + 程序化随机题库 + 计费对账**，背题和话术都没用。
-
-v1 保留在 `probe_v1.py` / `README_v1.md`。
-
-## 用法（本地跑，key 只走环境变量，绝不写盘/进日志）
+## 1-Minute Quickstart
 
 ```bash
-export TRANSIT_KEY="候选中转的 key"   # 一次性，用完 unset
-python3 probe.py --base-url https://候选中转域名 \
-  --model 高档模型名 --model 中档模型名 --model 低档模型名 \
-  --expect-vendor openai            # 按售卖宣称填: openai/anthropic/google, 不确定可省
-# Anthropic 兼容站: --format anthropic（claude 系模型可用 --format auto 自动选）
-python3 probe.py --dry-run          # 不发请求, mock 跑通全流程看报告长什么样
-python3 -m unittest discover -s tests -v   # 自测
+git clone https://github.com/jimmyallinai/llm-relay-verifier.git
+cd llm-relay-verifier
+pip install -e .
+
+# 1. Offline 3-relay showcase (honest vs 15% mixed-routing vs billing-x5 cloned tiers)
+relay-verify demo --out-dir ./demo-out
+
+# 2. Live audit against an OpenAI- or Anthropic-compatible relay (key via env var ONLY)
+export TRANSIT_KEY="your-relay-key"
+relay-verify audit \
+  --base-url https://relay.example.com \
+  --model flagship-model --model mini-model \
+  --expect-vendor openai \
+  --out-dir ./reports \
+  --strict
+
+# 3. Launch local Web Console
+relay-verify web --host 127.0.0.1 --port 8765
 ```
 
-输出：`report_<时间>.md`（结论先行完整报告）+ `report_<时间>.txt`（纯文本摘要）+ `probe_result_<时间>.json`（明细，均不含 key）。
-每模型约 20 次请求（`--quick` 约 12 次），成本几分钱级。
+---
 
-## v2 探针清单
+## 10-Dimension Probe Architecture
 
-| 探针 | 查什么 | 怎么防绕 |
-|---|---|---|
-| 身份多维 | 身份自报（中英双问）+ 知识截止 + 拒答风格 | 冒充别家/否认自身 = FAIL；拒答文本同时作指纹 |
-| 计费对账 | 本地 token 估算（有 tiktoken 用 cl100k，无则内置启发式）vs API usage，**prompt/completion 分开**，2 组探针 | 报数超估算高界 1.8 倍 = FAIL 虚标（前科：30 个 hello 记 275 tokens） |
-| tokenizer 指纹 | 5 条固定校准串（中/英/emoji/长单词/哈×30）的 prompt_tokens 向量 | 不同 tokenizer 向量必然不同；跨档向量全同 = 强套牌证据 |
-| 参数透传 | temperature=0 两次复现相似度、max_tokens=5 截断、stop 序列生效 | 中转吞参数/换模型都会露馅 |
-| 流式特征 | SSE chunk 数、首 token 延迟、首块占比 | 整包返回伪装流式 = WARN 假流式 |
-| 随机题库 | 15 类题（算术/数列/最大公约数/素数选择/字母计数/反转/排序/JSON 格式/布尔逻辑/应用题/三段论/单位换算等），**每次随机参数+随机抽 8 题**，答案程序校验 | 题面随种子变，背下仓库原题也没用 |
-| 随机序列指纹 | 借鉴 lm.ikale.io 的 Fingerpoint 思路：多语言提示让模型生成 150 个 1–355 随机整数，统计均值/方差/重复率/卡方/小号偏好 | LLM 的"随机"分布各家有特征偏倚，换模型即变 |
-| 跨档套牌判定 | tokenizer 向量 + 身份文本 + 拒答文本 + 序列指纹 + 服务端 model 回显，五维相似度合成嫌疑分 | ≥50 分 FAIL，30–49 WARN，附分项证据链 |
+| # | Dimension | What It Detects | Statistical Output |
+| :-: | :--- | :--- | :--- |
+| 1 | **Billing Reconciliation** | Prompt & completion token over-billing (split accounting) | One-sided inflation $p$-value + ratio |
+| 2 | **Identity & Refusal Style** | Vendor impersonation, self-denial, safety-template mismatch | Categorical check + cross-tier text similarity |
+| 3 | **Differential Tokenizer Vector** | 16-string (6 in `--quick`) multilingual/code/emoji `prompt_tokens` deltas | Exact L1 delta + RBF-MMD comparability |
+| 4 | **Parameter Passthrough** | Swallowed `temperature=0` (3 draws), `max_tokens=5`, `stop="5"` | Pairwise min/mean sequence similarity |
+| 5 | **SSE Stream Telemetry** | Buffered fake-streaming (chunk count, TTFT, span, first-chunk share) | Structural fake-stream flag |
+| 6 | **Parameterized Quiz Bank** | 15 randomized arithmetic/logic/format tasks immune to memorization | Accuracy + **Wilson 95% CI** |
+| 7 | **150-Int Sequence Fingerprint** | Multilingual random-integer distribution moments & 10-bin histogram | **JSD + permutation $p$-value** |
+| 8 | **Single-Token Distribution** | First-token choice priors (`top_logprobs` or empirical draws) | **JSD + permutation $p$ + sequential e-value ($\alpha \le 0.01$)** |
+| 9 | **Knowledge Boundary + Mixed Routing** | Exact technical numeric recall + repeated `temp=0` bimodal flip check | **Wilson 95% CI + exact binomial flip $p$-value** |
+| 10 | **Cross-Tier & Reference Match** | Tier-cloning/aliasing & divergence from enrolled official baselines | **Holm-Bonferroni FWER ($\alpha \le 0.01$) + 95% bootstrap CI** |
 
-## 判读
+---
 
-- 每模型出**嫌疑总分 0–100**：单项 FAIL +25、WARN +8、跨档嫌疑分折半计入。
-- <30：可以小额试充，别大额。30–59：只充最低档试水。≥60：不要充。
-- 任一计费/题库 FAIL 本身就是硬伤，不看总分也该谨慎。
+## Reference Fingerprint Library (`enroll` / `identify` / `library`)
 
-## 局限（先说清）
+Collection logic (`src/llm_relay_verifier/library/store.py`) is separated from JSON fingerprint data (`data/fingerprints/`).
 
-- 本地 token 估算与各厂商真实 tokenizer 有偏差（Claude/Gemini 对中文尤其），阈值已放宽：只有**大幅**虚标判 FAIL，临界 WARN 请人工复核；环境装了 tiktoken 时精度更高。
-- 指纹相似是嫌疑证据不是实锤：**同厂商同系列**模型共享 tokenizer/风格属正常；跨厂商、跨大版本仍高度一致才算强证据，报告里有注明。
-- 随机序列指纹单次采样有波动，多维证据链一起看，别拿单项定罪。
-- 只测"像不像宣称的模型"，不测中转的稳定性/速度/并发，那是充小额后实测的事。
+> **Zero-fabrication policy**: Official provider fingerprints are **not** fabricated or hardcoded. Enroll baselines directly from trusted official endpoints with your own key:
+
+```bash
+export TRANSIT_KEY="your-official-key"
+relay-verify enroll --name gpt-4o-official --base-url https://api.openai.com --model gpt-4o --vendor OpenAI
+relay-verify library list
+relay-verify identify --audit-json ./reports/audit_20261215.json
+```
+
+---
+
+## Generating Anonymized Case-Study Leaderboards
+
+Audit any set of relays into `./audits/` (with anonymized labels in `meta.case_label`), then render a static self-contained HTML leaderboard:
+
+```bash
+relay-verify report --dir ./audits --html ./leaderboard.html
+```
+
+---
+
+## CI Gating (`--strict`)
+
+```yaml
+- name: Verify LLM relay integrity
+  env:
+    TRANSIT_KEY: ${{ secrets.RELAY_API_KEY }}
+  run: |
+    relay-verify audit \
+      --base-url https://relay.example.com \
+      --model gpt-4o \
+      --expect-vendor openai \
+      --quick --strict
+```
+
+Exit codes: `0` = `PASS`, `1` = runtime/CLI error, `2` = `--strict` gate failed (`SUSPICIOUS` or `FAIL`).
+
+---
+
+## Development & Verification
+
+```bash
+pip install -e . pytest
+pytest -v
+python scripts/prepublish_scan.py
+```
+
+Legacy v1 (`probe_v1.py`, `README_v1.md`) and v2 compatibility shim (`probe.py`) remain preserved. MIT License.

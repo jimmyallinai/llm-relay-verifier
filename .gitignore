@@ -1,5 +1,15 @@
-probe_result_*.json
-report_*
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+build/
+dist/
+*.egg-info/
+report_*.md
+report_*.txt
+probe_result_*.json
+audit_*.json
+demo-out/
+ci-demo/
+data/fingerprints/official/*.json
 .env
