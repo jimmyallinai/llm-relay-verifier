@@ -1,8 +1,21 @@
 # llm-relay-verifier (v3.0)
 
 [![CI](https://github.com/jimmyallinai/llm-relay-verifier/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyallinai/llm-relay-verifier/actions/workflows/ci.yml)
+[![Live Demo Report](https://img.shields.io/badge/Live_Demo_Leaderboard-GitHub_Pages-0891b2)](https://jimmyallinai.github.io/llm-relay-verifier/)
 
-**10-dimension cross-validated LLM relay verifier: detect silent model substitution, billing inflation, fake SSE streaming, and 5–15% probabilistic mixed routing with statistical bounds (`alpha <= 0.01`, 95% bootstrap CI).**
+**Paying for Claude / GPT-4o through a third-party LLM API relay? Audit it in 30 seconds before you top up.**  
+Catch silent model-swaps (routing flagship calls to a cheap mini model), 2–5× token billing inflation, buffered fake-SSE streaming, and 5–15% probabilistic mixed routing — using **zero runtime dependencies** and statistical bounds (`alpha <= 0.01`, 95% bootstrap CI).
+
+> **中文一句话**：给第三方大模型中转站充值前先跑 30 秒验货——自动抓包**偷换小模型、虚报 Token 倍率、假流式输出、15% 概率掺水混流**。零第三方依赖，自带本地 Web 控制台与静态对比榜单。  
+> 👉 **[查看在线示例验货榜单 (GitHub Pages)](https://jimmyallinai.github.io/llm-relay-verifier/)**
+
+### Real CLI Output (`relay-verify demo`)
+
+```text
+Synthetic-Relay-A (Honest)                     verdict=PASS       score= 12.5/100 CI=[0.0, 12.5]
+Synthetic-Relay-B (15% Mixed Routing)          verdict=SUSPICIOUS score= 31.0/100 CI=[0.0, 32.2]
+Synthetic-Relay-C (Billing x5 + Cloned Tiers)  verdict=FAIL       score=100.0/100 CI=[26.3, 100.0]
+```
 
 - **Zero runtime dependencies** (Python 3.10+ stdlib only; optional `tiktoken` extra for tighter token bounds).
 - **10-dimension cross-validation** instead of single-method heuristics: billing reconciliation, identity/refusal style, 16-probe differential tokenizer vector, parameter passthrough (`temp=0`, `max_tokens`, `stop`), SSE fake-stream telemetry, 15-category parameterized anti-memorization quiz, 150-integer random-sequence fingerprint, **single-token output distribution fingerprint**, **knowledge boundary recall + mixed-routing detector**, and cross-tier / reference-library comparison.
