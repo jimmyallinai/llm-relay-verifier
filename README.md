@@ -1,5 +1,7 @@
 # llm-relay-verifier (v3.0)
 
+[![CI](https://github.com/jimmyallinai/llm-relay-verifier/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyallinai/llm-relay-verifier/actions/workflows/ci.yml)
+
 **10-dimension cross-validated LLM relay verifier: detect silent model substitution, billing inflation, fake SSE streaming, and 5–15% probabilistic mixed routing with statistical bounds (`alpha <= 0.01`, 95% bootstrap CI).**
 
 - **Zero runtime dependencies** (Python 3.10+ stdlib only; optional `tiktoken` extra for tighter token bounds).
